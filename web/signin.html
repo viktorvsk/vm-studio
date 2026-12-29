@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#165A41">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="VM Studio">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>{{.Title}} · VM Studio</title>
+  <link rel="stylesheet" href="/signin.css">
+</head>
+<body>
+  <main class="signin card">
+    <span class="brand">
+      <img class="brand-icon" src="/favicon.svg" width="37" height="37" alt="">
+      <span>VM <strong>Studio</strong><small>Operator console</small></span>
+    </span>
+    <h1>{{.Title}}</h1>
+    <p>{{.Message}}</p>
+    {{if .Link}}<a class="primary" href="{{.Link}}">{{.LinkText}}</a>{{end}}
+  </main>
+</body>
+</html>

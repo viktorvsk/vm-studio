@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#165A41">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="VM Studio">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>VM Studio</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <p class="dev-plate" id="dev-plate" hidden><strong>Local development: no sign-in.</strong> Anyone who can reach this port controls your VMs.</p>
+  <aside class="sidebar" aria-label="Console navigation">
+    <a class="brand" href="#machines" aria-label="VM Studio home">
+      <img class="brand-icon" src="/favicon.svg" width="37" height="37" alt="">
+      <span>VM <strong>Studio</strong><small>Operator console</small></span>
+    </a>
+    <nav aria-label="Workspace">
+      <a href="#machines" data-nav="machines" aria-current="page"><span aria-hidden="true">▤</span> Machines</a>
+      <a href="#settings" data-nav="settings"><span aria-hidden="true">⚙</span> Settings</a>
+      <a href="#activity" data-nav="activity"><span aria-hidden="true">∿</span> Activity</a>
+      <a href="#guide" data-nav="guide"><span aria-hidden="true">▧</span> CLI guide</a>
+    </nav>
+    <div class="host-foot"><i class="dot" aria-hidden="true"></i><div><strong>Local host</strong><small id="platform">Checking platform…</small></div></div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div class="crumb"><span>Workspace</span><span class="slash" aria-hidden="true">/</span><strong id="crumb">Machines</strong></div>
+      <div class="topbar-end">
+        <span class="pill session" id="live-status"><i class="dot" aria-hidden="true"></i><span id="live-label">Connecting</span></span>
+        <div class="account" id="account" hidden><span class="account-email" id="account-email"></span><button class="secondary" id="sign-out" type="button">Sign out</button></div>
+      </div>
+    </header>
+    <section class="workspace" id="machines" aria-labelledby="page-title">
+      <div class="heading">
+        <div><h1 id="page-title">Machines</h1><p>Manage Ubuntu and macOS guests across your configured hosts.</p></div>
+        <a class="primary" href="#machines/new"><span aria-hidden="true">+</span> New machine</a>
+      </div>
+      <div class="stats" aria-label="VM summary">
+        <article class="card stat"><span class="metric-icon" aria-hidden="true">▤</span><span>Total machines</span><strong id="total">—</strong></article>
+        <article class="card stat"><span class="metric-icon running" aria-hidden="true">∿</span><span>Running</span><strong id="running">—</strong></article>
+        <article class="card stat"><span class="metric-icon cpu" aria-hidden="true">⠿</span><span>Allocated vCPUs</span><strong id="cpu">—</strong></article>
+        <article class="card stat"><span class="metric-icon ram" aria-hidden="true">▦</span><span>Allocated RAM</span><strong id="memory">—</strong></article>
+      </div>
+      <div class="stack">
+        <article class="card inventory" aria-labelledby="inventory-title">
+          <header class="card-heading">
+            <div><h2 id="inventory-title">Inventory</h2><p>Local and SSH-connected hosts.</p></div>
+            <button class="secondary icon-button" id="refresh" type="button" title="Refresh inventory" aria-label="Refresh inventory">↻</button>
+          </header>
+          <p class="inventory-warning" id="inventory-warning" role="status" hidden></p>
+          <div class="inventory-content" id="inventory" aria-live="polite"><div class="empty">Loading machines…</div></div>
+        </article>
+        <article class="backend-notice" id="backend-notice" hidden>
+          <span class="notice-icon" aria-hidden="true">i</span>
+          <div><h2 id="backend-title"></h2><p id="backend-copy"></p></div><a href="#settings/hosts">Check hosts <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </section>
+    <section class="workspace" id="create" aria-labelledby="create-title" hidden>
+      <div class="heading creation-heading">
+        <div><h1 id="create-title">New machine</h1><p>Create an Ubuntu guest or a macOS build VM.</p></div>
+        <a class="secondary" href="#machines">Back to Machines</a>
+      </div>
+      <form class="stack creation-form" id="create-form">
+        <section class="card form-panel" aria-labelledby="guest-section-title">
+          <h2 id="guest-section-title">Guest</h2>
+          <div class="form-pair">
+            <label>Machine name<input name="name" placeholder="dev-box" maxlength="30" pattern="[a-z][a-z0-9\-]{0,29}" autocomplete="off" required></label>
+            <label>Compute host<select name="host" required><option value="local">This machine</option></select></label>
+          </div>
+          <div class="form-control">
+            <label>Guest type<select name="mode" aria-describedby="guest-type-note"><option value="vm">Ubuntu virtual machine</option><option value="container">Ubuntu system container</option><option value="tart" hidden disabled>macOS virtual machine (Tart)</option></select></label>
+            <p class="field-note" id="guest-type-note" aria-live="polite"></p>
+          </div>
+          <label id="tart-image-field" hidden>Tart image <span class="optional">Optional</span><input name="image" placeholder="Use the default macOS image with Xcode" autocomplete="off" spellcheck="false" disabled></label>
+        </section>
+        <section class="card form-panel" aria-labelledby="storage-section-title">
+          <h2 id="storage-section-title">Resources and storage</h2>
+          <div class="size-fields">
+            <label>vCPUs<input name="cpu" type="number" min="1" value="2" required></label>
+            <label>RAM (GiB)<input name="memory" type="number" min="1" value="8" required></label>
+            <label><span id="disk-label">Boot disk (GiB)</span><input name="disk" type="number" min="8" max="65536" value="50" aria-describedby="disk-note" required></label>
+          </div>
+          <p class="field-note" id="disk-note"></p>
+          <details class="host-options" id="storage-options">
+            <summary>Storage encryption</summary>
+            <div class="form-fields">
+              <div id="vm-key-options" class="form-control">
+                <label>VM disk passphrase file <span class="optional">Optional · Apple Silicon with Lima</span><input name="provision_vm_key" placeholder="~/.config/vm-studio/dev-box.vm-key" autocomplete="off" spellcheck="false"></label>
+                <p class="field-note">Encrypts the VM disk on the host. Keep the passphrase file on this computer so you can start a locked VM.</p>
+              </div>
+              <div id="data-key-options" class="form-fields">
+                <div class="form-pair">
+                  <label>Data volume key file <span class="optional">Optional · LUKS</span><input name="provision_luks_file" placeholder="~/.config/vm-studio/dev-box-data.key" autocomplete="off" spellcheck="false"></label>
+                  <label>Data volume (GiB)<input name="luks_size" type="number" value="20" min="1"></label>
+                </div>
+                <p class="field-note">Creates an encrypted volume at <code>/mnt/encrypted-lab</code> within the boot disk capacity. Apps and Docker use the boot disk by default. Unlock the volume after a restart.</p>
+              </div>
+            </div>
+          </details>
+        </section>
+        <section class="card form-panel" id="provision-access" aria-labelledby="access-section-title">
+          <h2 id="access-section-title">Access and networking</h2>
+          <fieldset id="provision-access-fields" class="form-fields">
+            <div class="form-control">
+              <label>SSH key<select name="ssh_key"><option value="">Generate a new key</option><option value=":file">Use a public key file</option></select></label>
+              <label id="ssh-public-key-file" hidden>SSH public key path<input name="public_key" placeholder="~/.ssh/id_ed25519.pub" autocomplete="off" disabled></label>
+              <p class="field-note"><a href="#settings/ssh-keys">Manage SSH keys</a> to reuse a key across machines.</p>
+            </div>
+            <div id="provision-network" class="form-fields vm-network"></div>
+          </fieldset>
+        </section>
+        <details class="card form-panel creation-advanced" id="provision-bootstrap">
+          <summary>Bootstrap script</summary>
+          <label>Bootstrap script file <span class="optional">Optional · runs as root inside the guest after setup.</span><input name="bootstrap" autocomplete="off" spellcheck="false"></label>
+        </details>
+        <p class="error" id="create-error" role="alert" hidden></p>
+        <div class="form-actions"><a class="secondary" href="#machines">Cancel</a><button class="primary" id="submit-create" type="submit">Create VM</button></div>
+      </form>
+    </section>
+    <section class="workspace" id="activity" aria-labelledby="activity-title" hidden>
+      <div class="heading"><div><h1 id="activity-title">Activity</h1><p>Browser and CLI operations</p></div></div>
+      <article class="card activity">
+        <header class="card-heading"><h2>Browser operation</h2><span class="pill" id="activity-status">Idle</span></header>
+        <div class="terminal" aria-label="Operation output">
+          <div class="terminal-bar"><span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span><span>vm-studio</span></div>
+          <div class="terminal-body"><p id="activity-command"><span class="prompt">›</span> <code>vm-studio list</code></p><pre id="activity-output">Operation output will appear here.</pre></div>
+        </div>
+        <div class="cli-work" id="cli-work" hidden></div>
+      </article>
+    </section>
+    <section class="workspace" id="settings" aria-labelledby="settings-title" hidden>
+      <div class="heading"><h1 id="settings-title">Settings</h1></div>
+      <div class="settings-rows">
+        <section class="card" id="settings-vm" aria-labelledby="vm-defaults-title" tabindex="-1">
+          <header class="card-heading">
+            <div><h2 id="vm-defaults-title">VM defaults</h2><p>Cloud-init settings for newly created guests.</p></div>
+          </header>
+          <form id="cloud-init-form" class="settings-form">
+            <label>Cloud-config YAML<textarea name="config" class="cloud-config" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" required disabled></textarea></label>
+            <p class="field-note">Supports packages, package updates, timezone, and files. Applied once during provisioning after the image boots.</p>
+            <p class="error" id="cloud-init-error" role="alert" hidden></p>
+            <div class="form-actions"><button type="button" class="secondary" id="cloud-init-reset" disabled>Reset to default</button><button type="submit" class="primary" id="cloud-init-save" disabled>Save VM defaults</button></div>
+          </form>
+        </section>
+        <section class="card" id="settings-ssh-keys" aria-labelledby="ssh-keys-title" tabindex="-1">
+          <header class="card-heading"><div><h2 id="ssh-keys-title">SSH keys</h2><p>Save public keys to reuse when creating machines.</p></div></header>
+          <form id="ssh-keys-form" class="settings-form">
+            <ul id="saved-ssh-keys" class="saved-ssh-keys" hidden></ul>
+            <div class="settings-fields">
+              <label>Key name<input name="name" placeholder="work-laptop" maxlength="30" pattern="[a-z][a-z0-9\-]{0,29}" autocomplete="off" required></label>
+              <label>OpenSSH public key<textarea name="public_key" rows="2" placeholder="ssh-ed25519 …" maxlength="8192" autocomplete="off" spellcheck="false" required></textarea></label>
+            </div>
+            <p class="error" id="ssh-keys-error" role="alert" hidden></p>
+            <div class="form-actions"><button type="submit" class="secondary">Save public key</button></div>
+          </form>
+        </section>
+        <section class="card" id="settings-dns" aria-labelledby="dns-title" tabindex="-1">
+          <header class="card-heading">
+            <div><h2 id="dns-title">DNS credentials</h2><p>Save zones from Cloudflare, AWS Route 53, and DigitalOcean.</p></div>
+          </header>
+          <form id="dns-profile-form" class="settings-form">
+            <div class="settings-fields">
+              <label id="dns-saved-zone" hidden>Saved zone<select name="saved_zone"></select></label>
+              <label>DNS provider<select name="provider" required><option value="">Choose a provider</option><option value="route53">AWS Route 53</option><option value="cloudflare">Cloudflare</option><option value="digitalocean">DigitalOcean</option></select></label>
+            </div>
+            <div id="dns-credentials" class="form-fields" hidden>
+              <div class="form-fields" id="aws-dns-fields" hidden>
+                <div class="settings-fields">
+                  <label>Access key ID<input name="AWS_ACCESS_KEY_ID" autocomplete="off" spellcheck="false"></label>
+                  <label>Secret access key<input name="AWS_SECRET_ACCESS_KEY" type="password" autocomplete="new-password"></label>
+                </div>
+                <details class="host-options"><summary>Route 53 options</summary><div class="settings-fields">
+                  <label>Hosted zone ID<input name="AWS_HOSTED_ZONE_ID" autocomplete="off" spellcheck="false"></label>
+                  <label>AWS region<input name="AWS_REGION" placeholder="us-east-1" autocomplete="off" spellcheck="false"></label>
+                  <label>Session token<input name="AWS_SESSION_TOKEN" type="password" autocomplete="new-password"></label>
+                </div></details>
+              </div>
+              <label id="dns-token-field" hidden>DNS API token<input name="token" type="password" autocomplete="new-password"></label>
+              <div class="form-fields" id="dns-zone-picker">
+                <div class="settings-fields settings-zone-picker">
+                  <button class="secondary" id="find-dns-zones" type="button">Find available zones</button>
+                  <label id="dns-zone-choices" hidden>DNS zone<select name="zone_choice"></select></label>
+                </div>
+                <details class="host-options" id="dns-manual-zone"><summary>Enter zone manually</summary><div class="form-fields"><label>Zone name<input name="zone" placeholder="example.org" spellcheck="false"></label></div></details>
+              </div>
+            </div>
+            <p class="error" id="dns-profile-error" role="alert" hidden></p>
+            <div class="form-actions" id="dns-save-actions" hidden><button class="secondary" type="submit">Save DNS credentials</button></div>
+          </form>
+        </section>
+        <section class="card" id="settings-relay" aria-labelledby="settings-relay-title" tabindex="-1">
+          <header class="card-heading">
+            <div><h2 id="settings-relay-title">Public relay host (Rathole over SSH + Docker)</h2><p id="relay-host-status" role="status">Checking the public relay host…</p></div>
+          </header>
+          <form id="relay-host-form" class="settings-form">
+            <div class="settings-fields">
+              <label>SSH target<input name="target" placeholder="ubuntu@203.0.113.10" autocomplete="off" spellcheck="false" required></label>
+              <label>SSH port<input name="port" type="number" placeholder="22" min="1" max="65535"></label>
+            </div>
+            <div class="settings-fields">
+              <label>Public address <span class="optional">Optional · auto-detected from target</span><input name="public_address" placeholder="203.0.113.10 or relay.example.org" autocomplete="off" spellcheck="false"></label>
+              <label>Traefik Docker network <span class="optional">Optional · for domain relays</span><input name="traefik_network" placeholder="Auto-detected if running Traefik" autocomplete="off" spellcheck="false"></label>
+            </div>
+            <details class="host-options"><summary>SSH and sudo options</summary>
+              <div class="form-fields">
+                <label>SSH identity file <span class="optional">Uses your OpenSSH config by default.</span><input name="identity" placeholder="~/.ssh/id_ed25519" autocomplete="off" spellcheck="false"></label>
+                <label class="check-field"><input name="use_sudo" type="checkbox"><span>Use passwordless sudo for Docker commands on the relay server</span></label>
+              </div>
+            </details>
+            <p class="field-note" id="relay-check-status" role="status" hidden></p>
+            <p class="error" id="relay-host-error" role="alert" hidden></p>
+            <div class="form-actions">
+              <button class="secondary" id="check-relay-host" type="button" hidden>Check relay host</button>
+              <button class="secondary" type="submit">Save relay host</button>
+            </div>
+          </form>
+        </section>
+        <section class="card" id="settings-admins" aria-labelledby="admins-title" tabindex="-1" hidden>
+          <header class="card-heading"><div><h2 id="admins-title">Admins</h2><p>Google accounts that can sign in to this console.</p></div></header>
+          <form id="admins-form" class="settings-form">
+            <ul id="admin-list" class="admin-list"></ul>
+            <div class="settings-fields">
+              <label>Google account email<input name="email" type="email" placeholder="name@example.org" maxlength="254" autocomplete="off" spellcheck="false" required></label>
+            </div>
+            <p class="error" id="admins-error" role="alert" hidden></p>
+            <div class="form-actions"><button type="submit" class="secondary">Add admin</button></div>
+          </form>
+        </section>
+        <section class="card" id="settings-import" aria-labelledby="import-title" tabindex="-1">
+          <header class="card-heading"><div><h2 id="import-title">Import data</h2><p>Merge a file made with <code>vm-studio export</code>: hosts, keys, DNS credentials, relays and VM defaults. Existing records with the same names are updated.</p></div></header>
+          <form id="import-form" class="settings-form">
+            <div class="settings-fields">
+              <label>Export file<input name="bundle" type="file" accept="application/json,.json" required></label>
+            </div>
+            <p class="error" id="import-error" role="alert" hidden></p>
+            <p id="import-result" role="status" hidden></p>
+            <div class="form-actions"><button type="submit" class="secondary">Import</button></div>
+          </form>
+        </section>
+      </div>
+      <section id="settings-hosts" aria-labelledby="hosts-title" tabindex="-1">
+        <header class="settings-hosts-heading">
+          <div><h2 id="hosts-title">Compute hosts</h2><p>Configure SSH access and check host readiness.</p></div>
+          <button class="secondary" id="add-host" type="button">Add host</button>
+        </header>
+        <div class="host-grid" id="host-inventory"><p>Loading hosts…</p></div>
+        <p class="config-note" id="config-note" hidden>Shared configuration <code id="config-file"></code></p>
+      </section>
+    </section>
+    <section class="workspace" id="guide" aria-labelledby="guide-title" hidden>
+      <div class="heading"><div><h1 id="guide-title">CLI guide</h1><p>Set up your host, create a VM, attach a Rathole relay, and connect from anywhere.</p></div></div>
+      <div class="guide-grid">
+        <article class="card guide-card"><span class="metric-icon" aria-hidden="true">▤</span><h2>Prepare the host</h2><p>On Apple Silicon, install Lima. On Ubuntu, install Incus and initialize a storage pool and network.</p><div class="snippet"><code>brew install lima</code><button class="secondary copy" type="button" data-copy="brew install lima">Copy</button></div><div class="snippet"><code>sudo incus admin init</code><button class="secondary copy" type="button" data-copy="sudo incus admin init">Copy</button></div><div class="snippet"><code>vm-studio check</code><button class="secondary copy" type="button" data-copy="vm-studio check">Copy</button></div></article>
+        <article class="card guide-card"><span class="metric-icon running" aria-hidden="true">+</span><h2>Provision a guest</h2><p>Choose CPU, RAM, and disk size. VM Studio generates a dedicated Ed25519 SSH key automatically.</p><div class="snippet"><code>vm-studio up --name dev-box --cpu 4 --memory 8</code><button class="secondary copy" type="button" data-copy="vm-studio up --name dev-box --cpu 4 --memory 8">Copy</button></div><div class="snippet"><code>vm-studio ssh dev-box</code><button class="secondary copy" type="button" data-copy="vm-studio ssh dev-box">Copy</button></div></article>
+        <article class="card guide-card"><span class="metric-icon cpu" aria-hidden="true">⇄</span><h2>Expose SSH behind NAT (Rathole)</h2><p>Point to any public Linux server with Docker and attach an encrypted Noise tunnel—no domain required.</p><div class="snippet"><code>vm-studio relay-host set ubuntu@203.0.113.10</code><button class="secondary copy" type="button" data-copy="vm-studio relay-host set ubuntu@203.0.113.10">Copy</button></div><div class="snippet"><code>vm-studio attach-relay local/dev-box</code><button class="secondary copy" type="button" data-copy="vm-studio attach-relay local/dev-box">Copy</button></div><div class="snippet"><code>vm-studio ssh dev-box --via-rathole</code><button class="secondary copy" type="button" data-copy="vm-studio ssh dev-box --via-rathole">Copy</button></div></article>
+        <article class="card guide-card"><span class="metric-icon ram" aria-hidden="true">›_</span><h2>Operate a remote host</h2><p>Add and check SSH hosts in <a href="#settings/hosts">Settings</a>. The console and CLI share one host registry.</p><div class="snippet"><code>vm-studio up --host macstudio --name dev-box</code><button class="secondary copy" type="button" data-copy="vm-studio up --host macstudio --name dev-box">Copy</button></div><div class="snippet"><code>vm-studio stop macstudio/dev-box</code><button class="secondary copy" type="button" data-copy="vm-studio stop macstudio/dev-box">Copy</button></div></article>
+      </div>
+    </section>
+  </main>
+  <dialog id="action-dialog" aria-labelledby="dialog-title">
+    <form id="action-form">
+      <header class="dialog-header"><div><h2 id="dialog-title"></h2><p id="dialog-copy"></p></div><button class="secondary icon-button close-dialog" type="button" aria-label="Close dialog">×</button></header>
+      <label id="key-field" hidden>VM passphrase file path<input name="vm_key" placeholder="~/.config/vm-studio/dev-box.vm-key" autocomplete="off"></label>
+      <label id="wipe-field" hidden><span>Type <code id="wipe-target"></code> to confirm</span><input name="confirm" spellcheck="false" autocomplete="off" autocapitalize="none"></label>
+      <div class="form-fields" id="exec-fields" hidden><label>Guest command<input name="guest_command" placeholder="docker" spellcheck="false" autocomplete="off"></label><label>Arguments <span class="optional">One argument per line</span><textarea rows="3" name="guest_args" placeholder="compose&#10;version" spellcheck="false"></textarea></label></div>
+      <label id="luks-field" hidden>LUKS key file<input name="luks_file" placeholder="~/.config/vm-studio/data.key" spellcheck="false" autocomplete="off"></label>
+      <p class="error" id="form-error" role="alert" hidden></p>
+      <footer class="dialog-footer"><button class="secondary close-dialog" type="button">Cancel</button><button class="primary" id="submit-action" type="submit"></button></footer>
+    </form>
+  </dialog>
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div class="dialog-header"><div><h2 id="detail-title"></h2><p id="detail-host"></p></div><button class="secondary icon-button close-dialog" type="button" aria-label="Close details">×</button></div>
+    <section id="vm-ssh" class="vm-ssh" aria-labelledby="vm-ssh-title">
+      <div class="vm-ssh-heading">
+        <h3 id="vm-ssh-title" tabindex="-1">Public SSH</h3>
+        <div class="vm-ssh-heading">
+          <button class="secondary" id="open-ssh" type="button" hidden>Open in Terminal</button>
+          <button class="secondary" id="detail-copy" type="button" hidden>Copy command</button>
+        </div>
+      </div>
+      <div class="snippet" id="public-ssh-command" hidden><code id="detail-ssh"></code></div>
+      <p id="public-ssh-status" class="field-note" hidden></p>
+      <p class="field-note" id="detail-ssh-key-note" hidden>Use <code>-i FILE</code> to select the matching private key if needed.</p>
+      <div id="public-ssh-setup" hidden><button class="secondary" id="setup-public-ssh" type="button">Set up public SSH</button></div>
+    </section>
+    <dl id="detail-data"></dl>
+    <details class="host-options ssh-handoff" id="ssh-handoff">
+      <summary>SSH connection details &amp; key</summary>
+      <div class="form-fields">
+        <p class="field-note">Copy the guest's SSH endpoint and pinned Ed25519 host fingerprint, or export the generated private key for another machine.</p>
+        <div class="form-actions">
+          <button type="button" class="secondary" id="copy-ssh-details">Copy connection details</button>
+          <button type="button" class="secondary" id="copy-ssh-key" hidden>Copy private key</button>
+        </div>
+      </div>
+    </details>
+    <div class="dialog-footer vm-detail-actions"><button class="secondary" id="edit-network" type="button">Networking</button><button class="secondary" id="run-guest" type="button">Run guest command</button><button class="secondary" id="unlock-data" type="button" hidden>Unlock data disk</button></div>
+  </dialog>
+  <dialog id="host-dialog" aria-labelledby="host-dialog-title">
+    <form id="host-form">
+      <header class="dialog-header"><div><h2 id="host-dialog-title">Add host</h2><p>Use an existing SSH account and trusted host key.</p></div><button class="secondary icon-button close-dialog" type="button" aria-label="Close host settings">×</button></header>
+      <div class="form-fields">
+        <label>Host name<input name="name" placeholder="macstudio" maxlength="30" pattern="[a-z][a-z0-9\-]{0,29}" spellcheck="false" autocomplete="off" required></label>
+        <div class="ssh-fields"><label>SSH target<input name="target" placeholder="operator@macstudio.local" spellcheck="false" autocomplete="off" required></label><label>Port<input name="port" type="number" placeholder="22" min="1" max="65535"></label></div>
+        <label>SSH identity file <span class="optional">Optional · on this machine</span><input name="identity" placeholder="~/.ssh/id_ed25519" spellcheck="false" autocomplete="off"></label>
+        <label>VM state directories <span class="optional">Absolute paths on the host. One per line.</span><textarea name="state_homes" rows="2" placeholder="/Users/operator/.vm-studio" spellcheck="false" required></textarea></label>
+        <details class="host-options"><summary>Advanced SSH and Incus settings</summary>
+          <div class="form-fields">
+            <label>Known hosts file <span class="optional">Optional · on this machine</span><input name="known_hosts_file" placeholder="~/.ssh/known_hosts" spellcheck="false" autocomplete="off"></label>
+            <label>Incus project <span class="optional">Optional · Linux only</span><input name="incus_project" placeholder="default" spellcheck="false" autocomplete="off"></label>
+            <label class="check-field"><input name="sudo" type="checkbox"><span>Use passwordless sudo on the host</span></label>
+          </div>
+        </details>
+      </div>
+      <p class="error" id="host-form-error" role="alert" hidden></p>
+      <footer class="dialog-footer"><button class="secondary close-dialog" type="button">Cancel</button><button class="primary" id="save-host" type="submit">Save host</button></footer>
+    </form>
+  </dialog>
+  <template id="network-template">
+    <label>DNS zone<select name="network_dns"></select></label>
+    <p class="field-note network-dns-hint" hidden><a href="#settings/dns">Add DNS credentials</a> to manage DNS records and certificates automatically.</p>
+    <div class="form-fields network-managed" hidden>
+      <label class="network-choice"><input type="checkbox" role="switch" name="network_root"><span><strong>Use root</strong><small>Use the zone itself as the base domain.</small></span></label>
+      <label class="network-tenant-field">Subdomain<input name="network_tenant" autocomplete="off" spellcheck="false"><span class="field-note">A single subdomain label. Defaults to the machine name.</span></label>
+    </div>
+    <label class="network-custom" hidden>Custom domain<input name="network_custom" placeholder="app.example.com" autocomplete="off" spellcheck="false"></label>
+    <p class="config-note network-domain-preview" aria-live="polite" hidden></p>
+    <label class="network-choice network-wildcard" hidden><input type="checkbox" role="switch" name="network_wildcard"><span><strong>Generate a wildcard certificate</strong><small>Issue and renew a certificate for the domain and its subdomains.</small></span></label>
+    <label class="network-validation" hidden>Certificate validation zone<select name="network_validation"></select></label>
+    <p class="field-note network-validation-note" hidden>Publish the CNAME shown below to delegate certificate validation to the selected zone.</p>
+    <label class="network-contact" hidden>ACME email<input type="email" name="network_contact" placeholder="ops@example.org"><span class="field-note">Contact for automatic certificate issuance and renewal.</span></label>
+    <label class="network-choice"><input type="checkbox" role="switch" name="network_relay"><span><strong>Connect through Rathole</strong><small>Expose SSH (and optional domain) through the public relay host (works behind NAT).</small></span></label>
+    <p class="config-note network-relay-status" hidden></p>
+    <div class="manual-dns" hidden>
+      <strong>DNS records to create</strong>
+      <ul class="dns-records" aria-label="Manual DNS records" hidden></ul>
+      <p class="field-note network-record-status" aria-live="polite"></p>
+    </div>
+  </template>
+  <dialog id="network-dialog" aria-labelledby="network-title">
+    <form id="network-form">
+      <header class="dialog-header"><div><h2 id="network-title">VM networking</h2><p id="network-machine"></p></div><button class="secondary icon-button close-dialog" type="button" aria-label="Close VM networking">×</button></header>
+      <div id="existing-network" class="form-fields vm-network"></div>
+      <p class="config-note" id="network-notice" hidden></p>
+      <p class="error" id="network-error" role="alert" hidden></p>
+      <footer class="dialog-footer"><button class="secondary close-dialog" type="button">Close</button><button class="primary" type="submit">Save networking</button></footer>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

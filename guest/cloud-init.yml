@@ -1,0 +1,25 @@
+#cloud-config
+packages:
+  - unattended-upgrades
+write_files:
+  - path: /etc/docker/daemon.json
+    permissions: '0644'
+    content: |
+      {
+        "log-driver": "local",
+        "log-opts": {"max-size": "20m", "max-file": "5"}
+      }
+  - path: /etc/systemd/journald.conf.d/60-vm-studio.conf
+    permissions: '0644'
+    content: |
+      [Journal]
+      Storage=persistent
+      SystemMaxUse=300M
+      SystemKeepFree=2G
+      RuntimeMaxUse=64M
+  - path: /etc/apt/apt.conf.d/52vm-studio-periodic
+    permissions: '0644'
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      Unattended-Upgrade::Automatic-Reboot "false";

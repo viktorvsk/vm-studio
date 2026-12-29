@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">VM Studio</title>
+  <rect width="256" height="256" rx="56" fill="#165A41"/>
+  <g fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="128,44 202,86 128,128 54,86" fill="#ffffff" fill-opacity="0.16"/>
+    <polyline points="54,86 54,170 128,212 202,170 202,86"/>
+    <line x1="128" y1="128" x2="128" y2="212"/>
+  </g>
+  <path d="M84 134 L106 147 L84 160" fill="none" stroke="#91E3BA" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

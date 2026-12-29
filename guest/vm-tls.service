@@ -1,0 +1,8 @@
+[Unit]
+Description=Renew the VM's domain and wildcard certificate
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/vm-studio/tls/renew.sh /opt/vm-studio/tls wildcard
