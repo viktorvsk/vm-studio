@@ -26,12 +26,6 @@ vm-studio version
 
 > Release archives include embedded remote workers for `darwin-arm64`, `linux-amd64`, and `linux-arm64`, plus `checksums.txt` for SHA-256 verification.
 
-### Homebrew (macOS & Linux)
-
-```sh
-brew install viktorvsk/tap/vm-studio
-```
-
 ### Build from Source
 
 Requires Go 1.26+. To build with embedded remote workers (recommended for managing remote hosts over SSH):
@@ -164,6 +158,10 @@ vm-studio serve
 ```
 
 For remote/shared access behind HTTPS, configure Google OIDC sign-in (`VM_STUDIO_GOOGLE_CLIENT_ID`, `VM_STUDIO_GOOGLE_CLIENT_SECRET`, `VM_STUDIO_PUBLIC_URL`, `VM_STUDIO_ALLOWED_EMAILS`) and run with `--locked-without-sign-in` (used by the included `Dockerfile`).
+
+### 7. Generic LLM Agent Skill
+
+A ready-to-use, tool-agnostic agent skill lives at [`skills/vm-studio/SKILL.md`](skills/vm-studio/SKILL.md). Link or copy `skills/vm-studio` into your workspace's `.agents/skills/` (or `.claude/skills/`) directory so coding agents can provision VMs, attach SSH-only or domain-backed Rathole relays, and store private machine access outside Git without hardcoding hostnames or credentials in prompts or skills.
 
 ---
 

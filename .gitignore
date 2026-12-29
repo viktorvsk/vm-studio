@@ -1,5 +1,5 @@
 dist/
-vm-studio
+/vm-studio
 *.db
 *.db-wal
 *.db-shm
